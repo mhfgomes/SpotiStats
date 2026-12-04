@@ -7,13 +7,13 @@ A Spotify analytics product with a Next.js web dashboard and an Expo React Nativ
 ```text
 apps/
 ├── web/       Next.js, Convex, Better Auth, and Spotify API integration
-└── mobile/    Expo SDK 57 and Expo Router
+└── mobile/    Expo SDK 58 and Expo Router
 ```
 
 ## Requirements
 
 - Node.js 22.13 or newer
-- pnpm 12.11.2 or newer
+- pnpm 12.26.0 or newer
 - A Spotify developer application
 
 ## Install
@@ -75,10 +75,12 @@ current app configuration rather than restored from a cache.
 
 Use `pnpm --filter @spotistats/mobile exec expo install --check` and `pnpm peers check` when updating dependencies.
 
-- Expo SDK 57 requires React 19.2.3, React Native 0.86.3, and its supported native-library versions. Keep these aligned with Expo's compatibility check.
-- `@convex-dev/better-auth` 0.12.5 requires Better Auth below 1.7. Keep `better-auth`, `@better-auth/core`, and `@better-auth/expo` on the same supported release.
-- The current React ESLint plugin supports ESLint 9, and the TypeScript ESLint parser supports TypeScript below 6.1. Keep ESLint 9.39.5 and TypeScript 6.0.3 until their plugins support newer majors.
-- The Xcode tooling's `uuid` dependency is overridden to 11.1.1 to include security fixes while preserving CommonJS support. Expo Router's `query-string` still uses a vulnerable `decode-uri-component`; the patched decoder is ESM and requires an upstream migration. The dependency audit also reports `node-forge` and `braces` advisories with no published patched version.
+- Expo SDK 58.1.1 uses React and React DOM 19.3.0 on mobile, React Native 0.88.1, Gesture Handler 3.3.0, Reanimated 4.7.1, and Worklets 0.13.0. These follow the SDK compatibility matrix. The web app uses React and React DOM 19.3.1.
+- `@convex-dev/better-auth` 0.13.1 requires Better Auth >=1.7.25 and <1.8. Both apps use 1.7.29 for `better-auth`, `@better-auth/core`, and `@better-auth/expo`.
+- ESLint 9.39.5 is the latest compatible release for both apps. The Expo config pulls in `eslint-plugin-import` and `eslint-plugin-react`, and the Next.js config pulls in `eslint-plugin-import` and `eslint-plugin-jsx-a11y`. Their peer ranges exclude ESLint 10.
+- TypeScript 6.0.3 satisfies the Expo SDK and the `<6.1` peer range of `eslint-config-next` and `typescript-eslint`. The latter also rejects TypeScript 7 during lint startup.
+- The root pins pnpm 12.26.0 from the registry's `latest` channel. The registry publishes 12.27.0 on `next-12`.
+- The Xcode tooling's `uuid` override stays on 11.1.1 to preserve CommonJS support. After updating transitive dependencies within their supported ranges, the audit still reports `minimatch` 10.2.6 (Expo Fingerprint requires `^10.2.6` and the fixes are in 11.x) and `ws` 8.21.0 (Convex 1.51.1 pins it exactly).
 
 ## Features
 
