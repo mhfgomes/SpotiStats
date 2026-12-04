@@ -3,13 +3,7 @@
 import Image from "next/image";
 import { formatDuration } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+export { formatSnapshotDate, SnapshotPicker } from "./SnapshotPicker";
 
 export interface TrackSnapshotItem {
   rank: number;
@@ -31,44 +25,6 @@ export interface ArtistSnapshotItem {
   artistName: string;
   imageUrl?: string;
   genres: string[];
-}
-
-export function formatSnapshotDate(timestamp: number) {
-  return new Date(timestamp).toLocaleDateString([], {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-export function SnapshotPicker({
-  value,
-  onChange,
-  snapshots,
-  disabled = false,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  snapshots: Array<{ syncedAt: number }>;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="shrink-0">
-      <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger>
-          <SelectValue placeholder="Select snapshot" />
-        </SelectTrigger>
-        <SelectContent position="item-aligned">
-          <SelectItem value="now">Now</SelectItem>
-          {snapshots.map((snapshot) => (
-            <SelectItem key={snapshot.syncedAt} value={String(snapshot.syncedAt)}>
-              {formatSnapshotDate(snapshot.syncedAt)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
 }
 
 export function TrackBoardSkeleton() {
