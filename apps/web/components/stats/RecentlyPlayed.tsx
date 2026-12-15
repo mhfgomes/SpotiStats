@@ -2,9 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { getRecentlyPlayedHistory, type HistoryItem } from "@/app/(dashboard)/history/actions";
+import { useAction, useConvexAuth } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { api } from "@/convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPlayedAt } from "@/lib/utils";
+
+type History = FunctionReturnType<typeof api.spotifyLive.getCurrentUserRecentlyPlayed>;
 
 function RecentlyPlayedSkeleton() {
   return (
@@ -23,30 +27,27 @@ function RecentlyPlayedSkeleton() {
 }
 
 export function RecentlyPlayed() {
-  const [history, setHistory] = useState<HistoryItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const loadRecentlyPlayed = useAction(api.spotifyLive.getCurrentUserRecentlyPlayed);
+  const [history, setHistory] = useState<History | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     let cancelled = false;
 
     async function loadHistory() {
       try {
-        const result = await getRecentlyPlayedHistory(100);
-        if (cancelled) {
-          return;
+        const items = await loadRecentlyPlayed({ limit: 100 });
+        if (!cancelled) {
+          setHistory(items);
+          setFailed(false);
         }
-
-        setHistory(result.items);
-        setError(result.error);
-      } catch (err) {
-        if (cancelled) {
-          return;
+      } catch {
+        if (!cancelled) {
+          setFailed(true);
         }
-
-        setHistory([]);
-        setError(
-          err instanceof Error ? err.message : "Failed to load listening history."
-        );
       }
     }
 
@@ -55,19 +56,18 @@ export function RecentlyPlayed() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAuthenticated, loadRecentlyPlayed]);
 
-  if (history === null) {
-    return <RecentlyPlayedSkeleton />;
-  }
-
-  if (error) {
+  if (!isLoading && (!isAuthenticated || failed)) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <p className="text-spotify-subtext text-sm">Could not load recent history.</p>
-        <p className="text-spotify-subtext text-xs mt-1">{error}</p>
       </div>
     );
+  }
+
+  if (isLoading || history === null) {
+    return <RecentlyPlayedSkeleton />;
   }
 
   if (history.length === 0) {
