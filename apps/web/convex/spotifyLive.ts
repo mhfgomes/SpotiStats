@@ -13,6 +13,7 @@ import {
   mapSpotifyTopTracks,
 } from "../lib/spotify-live";
 import { getSpotifyToken } from "./spotify/tokenHelper";
+import type { SpotifyPlayHistoryItem } from "../types/spotify";
 
 const timeRangeValidator = v.union(
   v.literal("short_term"),
@@ -64,8 +65,10 @@ interface RecentlyPlayedItemResult {
   trackSpotifyId: string;
   trackName: string;
   albumName: string;
+  albumSpotifyId?: string;
   albumImageUrl?: string;
   artistNames: string[];
+  artistSpotifyIds: string[];
   externalUrl: string;
   playedAt: number;
 }
@@ -324,17 +327,31 @@ export const getCurrentUserRecentlyPlayed = action({
     if (!identity) throw new Error("Not authenticated");
 
     const accessToken = await getSpotifyToken(ctx, identity.subject);
-    const response = await getRecentlyPlayed(
-      accessToken,
-      Math.max(1, Math.min(50, limit))
-    );
+    const historyLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+    const items: SpotifyPlayHistoryItem[] = [];
+    let before: string | undefined;
 
-    return response.items.map((item) => ({
+    while (items.length < historyLimit) {
+      const pageSize = Math.min(50, historyLimit - items.length);
+      const response = await getRecentlyPlayed(accessToken, pageSize, undefined, before);
+      items.push(...response.items.slice(0, pageSize));
+
+      const nextBefore = response.cursors?.before;
+      if (!response.items.length || !response.next || !nextBefore || nextBefore === before) {
+        break;
+      }
+
+      before = nextBefore;
+    }
+
+    return items.map((item) => ({
       trackSpotifyId: item.track.id,
       trackName: item.track.name,
       albumName: item.track.album.name,
+      albumSpotifyId: item.track.album.id,
       albumImageUrl: item.track.album.images[0]?.url,
       artistNames: item.track.artists.map((artist) => artist.name),
+      artistSpotifyIds: item.track.artists.map((artist) => artist.id),
       externalUrl: item.track.external_urls.spotify,
       playedAt: new Date(item.played_at).getTime(),
     }));
